@@ -57,7 +57,7 @@
   ],
   "license": "MIT",
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
+    "@biomejs/biome": "^2.6.9",
     "@types/node": "^26.6.11",
     "husky": "^9.1.7",
     "typescript": "^7.0.2"
@@ -66,9 +66,6 @@
   "directories": {
     "doc": "docs",
     "test": "test"
-  },
-  "dependencies": {
-    "undici-types": "^8.14.1"
   },
   "author": ""
 }

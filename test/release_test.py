@@ -1,12 +1,23 @@
 import io
+import sys
 import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
 
-from scripts.release_check import published
+from scripts.release_check import main, published
 
 
 class ReleaseTest(unittest.TestCase):
+    @unittest.skipIf(sys.version_info < (3, 11), "release script requires tomllib")
+    @patch("sys.stderr", new_callable=io.StringIO)
+    @patch("sys.stdout", new_callable=io.StringIO)
+    @patch("scripts.release_check.published", side_effect=[True, False, True])
+    def test_manifest_decisions_for_workflow(self, check, stdout, stderr):
+        main()
+        self.assertEqual(stdout.getvalue(), "npm=skip\npypi=publish\ncrate=skip\n")
+        self.assertEqual([call.args[0] for call in check.call_args_list], ["npm", "pypi", "crate"])
+        self.assertIn("already published", stderr.getvalue())
+
     @patch("scripts.release_check.urlopen")
     def test_queries_exact_versions(self, fetch):
         for registry, url, body in [

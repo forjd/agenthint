@@ -57,7 +57,7 @@ jobs:
         run: cargo publish -p agenthint --dry-run
 
       - name: Test installed packages
-        run: bash scripts/test-packages.sh
+        run: mise exec -- bash scripts/test-packages.sh
 
   portability:
     name: Test ${{ matrix.os }}

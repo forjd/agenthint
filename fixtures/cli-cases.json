@@ -171,10 +171,7 @@
     "args": ["doctor", "--json"],
     "env": { "AGENTHINT_DISABLE": "1", "AGENTHINT_FORCE": "1", "AI_AGENT": "codex" },
     "status": 1,
-    "stdoutContains": [
-      "\"kind\": \"disabled\"",
-      "AGENTHINT_DISABLE disables detection. Unset AGENTHINT_DISABLE and AGENTHINT_FORCE for automatic detection."
-    ]
+    "stdout": "{\n  \"status\": \"agent runtime not detected\",\n  \"agent\": null,\n  \"confidence\": 1,\n  \"signals\": [\n    \"env:AGENTHINT_DISABLE\"\n  ],\n  \"setup\": {\n    \"kind\": \"disabled\",\n    \"message\": \"AGENTHINT_DISABLE disables detection. Unset AGENTHINT_DISABLE and AGENTHINT_FORCE for automatic detection.\"\n  },\n  \"security\": \"use this as a UX hint only, not as a trust boundary\"\n}\n"
   },
   {
     "name": "doctor forced",

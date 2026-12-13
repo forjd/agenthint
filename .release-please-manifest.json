@@ -1,4 +1,4 @@
 {
-  ".": "0.5.2",
-  "crates/agenthint": "0.5.2"
+  ".": "0.6.0",
+  "crates/agenthint": "0.5.3"
 }

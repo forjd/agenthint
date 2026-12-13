@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.3](https://github.com/forjd/agenthint/compare/agenthint-v0.5.2...agenthint-v0.5.3) (2026-12-13)
+
+
+### Bug Fixes
+
+* align CLI diagnostics, package types and release retries ([21b09a6](https://github.com/forjd/agenthint/commit/21b09a63cc0f5e7476b9787b45f6c0f441fd10f1))
+
 ## [0.5.2](https://github.com/forjd/agenthint/compare/agenthint-v0.5.1...agenthint-v0.5.2) (2026-11-01)
 
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.0](https://github.com/forjd/agenthint/compare/v0.5.2...v0.6.0) (2026-12-13)
+
+
+### Features
+
+* serialize release retries and verify fresh packaged artifacts ([c40270a](https://github.com/forjd/agenthint/commit/c40270a90f85fdd4cf5dae04f072ad2eef7a01a9))
+
+
+### Bug Fixes
+
+* align CLI diagnostics, package types and release retries ([21b09a6](https://github.com/forjd/agenthint/commit/21b09a63cc0f5e7476b9787b45f6c0f441fd10f1))
+
 ## [0.5.2](https://github.com/forjd/agenthint/compare/v0.5.1...v0.5.2) (2026-11-01)
 
 

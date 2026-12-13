@@ -1,7 +1,7 @@
 import io
 import sys
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 from urllib.error import HTTPError
 
 from scripts.release_check import main, published
@@ -13,9 +13,19 @@ class ReleaseTest(unittest.TestCase):
     @patch("sys.stdout", new_callable=io.StringIO)
     @patch("scripts.release_check.published", side_effect=[True, False, True])
     def test_manifest_decisions_for_workflow(self, check, stdout, stderr):
-        main()
+        manifests = {
+            "package.json": '{"name":"node-package","version":"1.2.3"}',
+            "pyproject.toml": '[project]\nname="py-package"\nversion="2.3.4"',
+            "crates/agenthint/Cargo.toml": '[package]\nname="rust-package"\nversion="3.4.5"',
+        }
+        with patch("pathlib.Path.read_text", lambda path, encoding: manifests[path.as_posix()]):
+            main()
         self.assertEqual(stdout.getvalue(), "npm=skip\npypi=publish\ncrate=skip\n")
-        self.assertEqual([call.args[0] for call in check.call_args_list], ["npm", "pypi", "crate"])
+        self.assertEqual(check.call_args_list, [
+            call("npm", "node-package", "1.2.3"),
+            call("pypi", "py-package", "2.3.4"),
+            call("crate", "rust-package", "3.4.5"),
+        ])
         self.assertIn("already published", stderr.getvalue())
 
     @patch("scripts.release_check.urlopen")

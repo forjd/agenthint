@@ -10,11 +10,18 @@ const messages = JSON.parse(readFileSync("fixtures/messages.json", "utf8"));
 for (const agent of [...Object.values(rules.aliases), ...Object.values(rules.prefixes)]) {
   if (!rules.knownAgents.includes(agent)) throw new Error(`Unknown alias target: ${agent}`);
 }
-for (const alias of Object.keys(rules.aliases)) {
+const aliases = Object.keys(rules.aliases);
+const prefixes = Object.keys(rules.prefixes);
+for (const key of [...aliases, ...prefixes]) {
+  if (!key || /[A-Z]/.test(key)) throw new Error(`Invalid agent rule key: ${key}`);
+}
+for (const alias of aliases) {
   if (rules.knownAgents.includes(alias)) throw new Error(`Alias shadows known agent: ${alias}`);
 }
-const prefixes = Object.keys(rules.prefixes);
 for (const prefix of prefixes) {
+  if ([...rules.knownAgents, ...aliases].some((name) => name.startsWith(prefix))) {
+    throw new Error(`Agent prefix overlaps a name or alias: ${prefix}`);
+  }
   if (prefixes.some((other) => other !== prefix && other.startsWith(prefix))) {
     throw new Error(`Overlapping agent prefix: ${prefix}`);
   }

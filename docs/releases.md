@@ -11,14 +11,13 @@ This repository uses release-please and Conventional Commits.
 
 ## Retries and package tests
 
-Before publication, `python scripts/release_check.py` queries each registry for the exact version in its package manifest. It skips a version that already exists, even if the registry lists a newer release. Only HTTP 404 permits publication. Other lookup errors stop the job before the first upload.
+Before publication, `python scripts/release_check.py` queries each registry for the exact version in its package manifest. It skips a version that already exists, even if the registry lists a newer release. Only HTTP 404 permits publication. Use the normalized PyPI version in `pyproject.toml`. The release job serializes retries for the same commit. Other lookup errors stop the job before the first upload.
 
-CI installs the npm tarball, Python wheel and Rust crate in a temporary directory. It compiles a TypeScript consumer without ambient Node types and runs each installed CLI. To repeat the checks on Linux with the project toolchains and the Python `build` module, run these commands from the repo root.
+CI creates a fresh Rust crate with `cargo package --locked`. It installs this archive, the npm tarball and the Python wheel in a temporary directory. It compiles a TypeScript consumer without ambient Node types and runs each installed CLI. To repeat the checks on Linux with the project toolchains and the Python `build` module, run these commands from the repo root.
 
 ```sh
 npm run python:build
-cargo publish -p agenthint --dry-run
-bash scripts/test-packages.sh
+mise exec -- bash scripts/test-packages.sh
 ```
 
 ## npm

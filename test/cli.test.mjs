@@ -33,8 +33,8 @@ describe("agenthint CLI", () => {
     }
   });
 
-  it("flushes large JSON responses to pipes", { skip: process.platform !== "linux" }, () => {
-    // Escaping expands the output beyond the pipe buffer without exceeding Linux's env limit.
+  it("flushes large JSON responses to pipes", { skip: process.platform === "win32" }, () => {
+    // Escaping expands the output beyond the pipe buffer within the environment size limit.
     const agent = "\u0001".repeat(100_000);
     const result = spawnSync(process.execPath, [CLI_PATH, "--json"], {
       env: { AI_AGENT: agent },

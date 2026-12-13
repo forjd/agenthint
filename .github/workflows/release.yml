@@ -20,6 +20,10 @@ env:
 jobs:
   release:
     name: Release
+    # Serialize retries for the same revision without cancelling other releases.
+    concurrency:
+      group: release-packages-${{ github.sha }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     outputs:
       native_release_created: ${{ steps.release.outputs['crates/agenthint--release_created'] }}

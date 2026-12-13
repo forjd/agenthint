@@ -48,9 +48,6 @@ jobs:
       - name: Run checks
         run: npm run check
 
-      - name: Check npm package contents
-        run: npm pack --dry-run
-
       - name: Check Python package build
         run: |
           python -m pip install --upgrade build
@@ -58,6 +55,9 @@ jobs:
 
       - name: Check Rust crate package
         run: cargo publish -p agenthint --dry-run
+
+      - name: Test installed packages
+        run: bash scripts/test-packages.sh
 
   portability:
     name: Test ${{ matrix.os }}
@@ -108,4 +108,4 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Run Python tests
-        run: PYTHONPATH=python python -m unittest discover -s test -p 'python_test.py'
+        run: PYTHONPATH=python python -m unittest discover -s test -p '*_test.py'

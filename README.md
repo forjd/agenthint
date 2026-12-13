@@ -92,7 +92,9 @@ Exit codes:
 | `1` | Agent runtime not detected |
 | `2` | Invalid usage or detection error |
 
-Setup-only commands such as `agenthint init <agent>` exit `0`.
+A valid `agenthint init <agent>` command exits `0`. It rejects empty names and names that start with a dash after the ASCII whitespace trim.
+
+`agenthint doctor --json` reports the active override as `setup.kind` equal to `disabled` or `forced`. Unset both `AGENTHINT_DISABLE` and `AGENTHINT_FORCE` to restore automatic detection.
 
 ## Libraries
 
@@ -218,8 +220,11 @@ Custom agents are supported through any non-empty `AI_AGENT` value.
 
 ```sh
 mise install
+mise exec -- npm ci
 mise exec -- npm run check
 ```
+
+Edit `fixtures/detection-rules.json` for known names, aliases, prefixes and signal rules. Edit `fixtures/messages.json` for CLI messages. Run `npm run generate` and update the shared fixtures for all three implementations.
 
 Useful scripts:
 

@@ -1,4 +1,9 @@
-import { type GeneratedKnownAgent, KNOWN_AGENTS } from "./generated-rules.js";
+import {
+  AGENT_ALIASES,
+  AGENT_PREFIXES,
+  type GeneratedKnownAgent,
+  KNOWN_AGENTS,
+} from "./generated-rules.js";
 import { trimWhitespace } from "./whitespace.js";
 
 export type KnownAgent = GeneratedKnownAgent;
@@ -6,24 +11,6 @@ export type KnownAgent = GeneratedKnownAgent;
 export type AgentName = KnownAgent | (string & {});
 
 const KNOWN_AGENT_NAMES: ReadonlySet<string> = new Set(KNOWN_AGENTS);
-
-const AGENT_ALIASES: Readonly<Record<string, KnownAgent>> = {
-  "github-copilot": "copilot",
-  "github-copilot-cli": "copilot",
-  roo: "roo-code",
-  "kilo-code": "kilocode",
-  kilo: "kilocode",
-  vibe: "mistral-vibe",
-};
-
-// Agents that set AI_AGENT natively add a version or surface after a
-// separator, for example `claude-code_2-1-316_agent` from Claude Code or
-// `github_copilot_vscode_agent` from VS Code.
-const AGENT_PREFIXES: ReadonlyArray<readonly [string, KnownAgent]> = [
-  ["claude-code/", "claude-code"],
-  ["claude-code_", "claude-code"],
-  ["github_copilot_", "copilot"],
-];
 
 // Known names and aliases match case-insensitively. Only ASCII letters are
 // folded so every implementation agrees (see SPEC.md). Custom names keep
@@ -36,7 +23,9 @@ export function normalizeAgentName(value: string | undefined): AgentName | null 
   }
 
   const lower = asciiLowercase(normalized);
-  const alias = Object.hasOwn(AGENT_ALIASES, lower) ? AGENT_ALIASES[lower] : undefined;
+  const alias = Object.hasOwn(AGENT_ALIASES, lower)
+    ? AGENT_ALIASES[lower as keyof typeof AGENT_ALIASES]
+    : undefined;
 
   if (alias != null) {
     return alias;

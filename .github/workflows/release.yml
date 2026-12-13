@@ -53,92 +53,34 @@ jobs:
         if: ${{ github.event_name != 'push' || steps.release.outputs.releases_created == 'true' }}
         run: npm run check
 
-      - name: Publish npm package with trusted publishing
+      - name: Check exact package versions
         if: ${{ github.event_name != 'push' || steps.release.outputs.releases_created == 'true' }}
-        run: |
-          set -euo pipefail
-          package_name="$(node -p "require('./package.json').name")"
-          package_version="$(node -p "require('./package.json').version")"
-          published_version="$(npm view "$package_name" version 2>/dev/null || true)"
+        id: versions
+        run: python scripts/release_check.py >> "$GITHUB_OUTPUT"
 
-          if [ "$published_version" = "$package_version" ]; then
-            echo "$package_name@$package_version is already published; skipping npm publish."
-            exit 0
-          fi
-
-          npm publish
+      - name: Publish npm package with trusted publishing
+        if: steps.versions.outputs.npm == 'publish'
+        run: npm publish
 
       - name: Build Python package
-        if: ${{ github.event_name != 'push' || steps.release.outputs.releases_created == 'true' }}
+        if: steps.versions.outputs.pypi == 'publish'
         run: |
           python -m pip install --upgrade build
           npm run python:build
 
-      - name: Check PyPI published version
-        if: ${{ github.event_name != 'push' || steps.release.outputs.releases_created == 'true' }}
-        id: pypi
-        run: |
-          set -euo pipefail
-          package_name="$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['name'])")"
-          package_version="$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")"
-          published_version="$(python - "$package_name" <<'PY'
-          import json
-          import sys
-          import urllib.error
-          import urllib.request
-
-          package_name = sys.argv[1]
-          try:
-              with urllib.request.urlopen(f"https://pypi.org/pypi/{package_name}/json", timeout=15) as response:
-                  print(json.load(response)["info"]["version"])
-          except urllib.error.HTTPError as error:
-              if error.code != 404:
-                  raise
-          PY
-          )"
-
-          echo "name=$package_name" >> "$GITHUB_OUTPUT"
-          echo "version=$package_version" >> "$GITHUB_OUTPUT"
-
-          if [ "$published_version" = "$package_version" ]; then
-            echo "$package_name@$package_version is already published; skipping PyPI publish."
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Publish Python package with trusted publishing
-        if: ${{ (github.event_name != 'push' || steps.release.outputs.releases_created == 'true') && steps.pypi.outputs.publish == 'true' }}
+        if: steps.versions.outputs.pypi == 'publish'
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           packages-dir: dist-python
 
-      - name: Check crates.io published version
-        if: ${{ github.event_name != 'push' || steps.release.outputs.releases_created == 'true' }}
-        id: crate
-        run: |
-          set -euo pipefail
-          crate_name="$(cargo metadata --no-deps --format-version 1 | python -c "import json,sys; data=json.load(sys.stdin); print(next(pkg['name'] for pkg in data['packages'] if pkg['manifest_path'].endswith('/crates/agenthint/Cargo.toml')))")"
-          crate_version="$(cargo metadata --no-deps --format-version 1 | python -c "import json,sys; data=json.load(sys.stdin); print(next(pkg['version'] for pkg in data['packages'] if pkg['manifest_path'].endswith('/crates/agenthint/Cargo.toml')))")"
-          published_version="$(cargo search "$crate_name" --limit 1 | sed -n "s/^$crate_name = \"\\([^\"]*\\)\".*/\\1/p" || true)"
-
-          echo "name=$crate_name" >> "$GITHUB_OUTPUT"
-          echo "version=$crate_version" >> "$GITHUB_OUTPUT"
-
-          if [ "$published_version" = "$crate_version" ]; then
-            echo "$crate_name@$crate_version is already published; skipping cargo publish."
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Request crates.io trusted publishing token
-        if: ${{ (github.event_name != 'push' || steps.release.outputs.releases_created == 'true') && steps.crate.outputs.publish == 'true' }}
+        if: steps.versions.outputs.crate == 'publish'
         id: cargo-auth
         uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
 
       - name: Publish Rust crate with trusted publishing
-        if: ${{ (github.event_name != 'push' || steps.release.outputs.releases_created == 'true') && steps.crate.outputs.publish == 'true' }}
+        if: steps.versions.outputs.crate == 'publish'
         run: cargo publish -p agenthint --locked
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.cargo-auth.outputs.token }}

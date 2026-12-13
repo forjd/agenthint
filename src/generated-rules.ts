@@ -29,6 +29,20 @@ export const KNOWN_AGENTS = [
 
 export type GeneratedKnownAgent = (typeof KNOWN_AGENTS)[number];
 
+export const AGENT_ALIASES = {
+  "github-copilot": "copilot",
+  "github-copilot-cli": "copilot",
+  roo: "roo-code",
+  "kilo-code": "kilocode",
+  kilo: "kilocode",
+  vibe: "mistral-vibe",
+} as const;
+export const AGENT_PREFIXES = [
+  ["claude-code/", "claude-code"],
+  ["claude-code_", "claude-code"],
+  ["github_copilot_", "copilot"],
+] as const;
+
 export const ENVIRONMENT_RULES = [
   {
     agent: "cursor",

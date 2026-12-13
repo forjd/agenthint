@@ -46,5 +46,8 @@ export const MESSAGES = {
       openclaw: "Set AI_AGENT=openclaw in an OpenClaw plugin or shell environment.",
       antigravity: "Set AI_AGENT=antigravity in .agents rules or shell environment.",
     },
+    forcedMessage: "AGENTHINT_FORCE forces an agent result. Unset it to restore detection.",
+    disabledMessage:
+      "AGENTHINT_DISABLE disables detection. Unset AGENTHINT_DISABLE and AGENTHINT_FORCE for automatic detection.",
   },
 } as const;

@@ -9,9 +9,21 @@ This repository uses release-please and Conventional Commits.
 3. Merge the release PR.
 4. The release workflow creates GitHub releases and publishes npm, PyPI, and crates.io when a new package version is present.
 
+## Retries and package tests
+
+Before publication, `python scripts/release_check.py` queries each registry for the exact version in its package manifest. It skips a version that already exists, even if the registry lists a newer release. Only HTTP 404 permits publication. Other lookup errors stop the job before the first upload.
+
+CI installs the npm tarball, Python wheel and Rust crate in a temporary directory. It compiles a TypeScript consumer without ambient Node types and runs each installed CLI. To repeat the checks on Linux with the project toolchains and the Python `build` module, run these commands from the repo root.
+
+```sh
+npm run python:build
+cargo publish -p agenthint --dry-run
+bash scripts/test-packages.sh
+```
+
 ## npm
 
-The npm package is planned as `agenthint`.
+The npm package name is `agenthint`.
 
 Publishing uses npm trusted publishing from GitHub Actions, not a long-lived npm token. Before the first automated publish, configure the package trusted publisher on npm:
 
@@ -20,11 +32,9 @@ Publishing uses npm trusted publishing from GitHub Actions, not a long-lived npm
 - GitHub repository: `agenthint`
 - workflow filename: `release.yml`
 
-If the unscoped npm name becomes unavailable before first publish, switch `package.json` and release-please config to `@forjd/agenthint`.
-
 ## PyPI
 
-The Python package is planned as `agenthint`.
+The Python package name is `agenthint`.
 
 Publishing uses PyPI trusted publishing from GitHub Actions, not a long-lived API token. Before the first automated publish, configure the pending trusted publisher on PyPI:
 
@@ -37,7 +47,7 @@ The release workflow builds the Python package with `python -m build`, skips pub
 
 ## crates.io
 
-The Rust crate is planned as `agenthint`.
+The Rust crate name is `agenthint`.
 
 CI runs `cargo publish -p agenthint --dry-run`. Release publishing uses crates.io trusted publishing through `rust-lang/crates-io-auth-action@v1`, so no long-lived crates.io token is required in GitHub secrets.
 

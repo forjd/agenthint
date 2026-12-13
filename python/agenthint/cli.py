@@ -34,10 +34,11 @@ def main() -> None:
         raise SystemExit(0)
 
     if args[:1] == ["init"]:
-        if len(args) != 2 or not trim_whitespace(args[1]) or args[1].startswith("-"):
+        agent = trim_whitespace(args[1]) if len(args) == 2 else ""
+        if not agent or agent.startswith("-"):
             print_usage_error(format_init(None))
 
-        print(format_init(args[1]))
+        print(format_init(agent))
         raise SystemExit(0)
 
     valid_args = (

@@ -41,6 +41,19 @@ class AgentHintPythonTest(unittest.TestCase):
                 self.assertEqual(result.confidence, fixture["confidence"])
                 self.assertEqual(result.signals, fixture["signals"])
 
+    def test_explicit_detection_only_reads_relevant_keys(self):
+        class LazyEnv(dict):
+            def items(self):
+                raise AssertionError("unexpected environment scan")
+
+            def get(self, key, default=None):
+                if key not in {"AGENTHINT_DISABLE", "AGENTHINT_FORCE", "AI_AGENT"}:
+                    raise AssertionError(f"unexpected lookup: {key}")
+                return super().get(key, default)
+
+        result = detect_agent(env=LazyEnv(AI_AGENT="Codex", UNRELATED="unused"))
+        self.assertEqual(result.agent, "codex")
+
     def test_detects_parent_process(self):
         result = detect_agent(
             env={},
@@ -74,6 +87,11 @@ class AgentHintPythonTest(unittest.TestCase):
                 result = run_cli(fixture["args"], fixture["env"])
 
                 self.assertEqual(result.returncode, fixture["status"])
+
+                if fixture["status"] == 2:
+                    self.assertEqual(result.stdout, "")
+                for expected in fixture.get("stderrContains", []):
+                    self.assertIn(expected, result.stderr)
 
                 if fixture.get("stdout") is not None:
                     self.assertEqual(result.stdout, fixture["stdout"])

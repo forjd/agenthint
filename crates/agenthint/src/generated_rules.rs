@@ -38,6 +38,20 @@ pub(crate) const KNOWN_AGENTS: &[&str] = &[
     "unknown",
 ];
 
+pub(crate) const AGENT_ALIASES: &[(&str, &str)] = &[
+    ("github-copilot", "copilot"),
+    ("github-copilot-cli", "copilot"),
+    ("roo", "roo-code"),
+    ("kilo-code", "kilocode"),
+    ("kilo", "kilocode"),
+    ("vibe", "mistral-vibe"),
+];
+pub(crate) const AGENT_PREFIXES: &[(&str, &str)] = &[
+    ("claude-code/", "claude-code"),
+    ("claude-code_", "claude-code"),
+    ("github_copilot_", "copilot"),
+];
+
 pub(crate) const ENVIRONMENT_RULES: &[EnvironmentRule] = &[
     EnvironmentRule {
         agent: "cursor",

@@ -17,7 +17,9 @@ export function formatDoctor(result: AgentHintResult): string {
 
   const setup = setupAdvice(result);
 
-  if (setup.kind === "explicit") {
+  if (setup.kind === "forced" || setup.kind === "disabled") {
+    lines.push(`setup: ${setup.message}`);
+  } else if (setup.kind === "explicit") {
     lines.push(MESSAGES.doctor.explicitText);
   } else if (setup.kind === "heuristic") {
     lines.push(MESSAGES.doctor.heuristicText);
@@ -49,6 +51,12 @@ export function formatDoctorJson(result: AgentHintResult): string {
 }
 
 function setupAdvice(result: AgentHintResult): { kind: string; message: string; hint?: string } {
+  if (result.signals.includes("env:AGENTHINT_DISABLE")) {
+    return { kind: "disabled", message: MESSAGES.doctor.disabledMessage };
+  }
+  if (result.signals.includes("env:AGENTHINT_FORCE")) {
+    return { kind: "forced", message: MESSAGES.doctor.forcedMessage };
+  }
   if (result.signals.includes("env:AI_AGENT")) {
     return {
       kind: "explicit",
@@ -74,5 +82,7 @@ function setupAdvice(result: AgentHintResult): { kind: string; message: string; 
 function setupHint(agent: string): string {
   const hints = MESSAGES.doctor.agentHints as Record<string, string>;
 
-  return hints[agent] ?? MESSAGES.doctor.fallbackHint.replace("{agent}", () => agent);
+  return Object.hasOwn(hints, agent)
+    ? hints[agent]
+    : MESSAGES.doctor.fallbackHint.replace("{agent}", () => agent);
 }

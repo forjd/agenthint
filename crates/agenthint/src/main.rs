@@ -20,11 +20,15 @@ fn main() {
     }
 
     if args.first().is_some_and(|arg| arg == "init") {
-        if args.len() != 2 || trim_whitespace(&args[1]).is_empty() || args[1].starts_with('-') {
+        let agent = args
+            .get(1)
+            .map(|arg| trim_whitespace(arg))
+            .unwrap_or_default();
+        if args.len() != 2 || agent.is_empty() || agent.starts_with('-') {
             print_usage_error(&format_init(None));
         }
 
-        println!("{}", format_init(args.get(1).map(String::as_str)));
+        println!("{}", format_init(Some(agent)));
         std::process::exit(0);
     }
 

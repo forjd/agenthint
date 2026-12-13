@@ -59,7 +59,7 @@ Known agent names and their aliases match case-insensitively and normalize to th
 
 Some agents set `AI_AGENT` themselves with a version or surface after the name. Claude Code sends `claude-code_<version>_<surface>`, for example `claude-code_2-1-316_agent`, and GitHub Copilot in VS Code sends `github_copilot_vscode_agent`. The version and surface are not part of the result: Claude Code's `agent` (model tool calls) and `harness` (hooks, status line) surfaces both normalize to `claude-code`.
 
-The same normalization applies to `AGENTHINT_AGENT` and `agenthint init <name>`.
+The same normalization applies to `AGENTHINT_AGENT` and `agenthint init <name>`. After the ASCII trim, `init` rejects empty names and names that start with `-`. It writes usage to stderr and exits with code 2.
 
 ## Override Conventions
 
@@ -149,6 +149,18 @@ Subcommands that only print setup information, such as `agenthint init <agent>`,
 `agenthint --version` should print `agenthint <version>` and exit `0`.
 
 `agenthint --json` should return the raw detection result. `agenthint doctor --json` may return a richer diagnostic object that includes setup advice while preserving the same detection-based exit code as `agenthint doctor`.
+
+The `setup.kind` field in `doctor --json` identifies the source of the advice. Its values follow detection priority.
+
+| Kind | Source |
+| --- | --- |
+| `disabled` | `AGENTHINT_DISABLE` overrides all other signals |
+| `forced` | `AGENTHINT_FORCE` overrides normal detection |
+| `explicit` | `AI_AGENT` identifies the agent |
+| `heuristic` | Environment, filesystem or parent process signals identify the agent |
+| `missing` | No agent signal matched |
+
+The `disabled` and `forced` results explain the override in `setup.message` and omit `setup.hint`.
 
 ## Security
 

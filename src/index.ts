@@ -14,8 +14,10 @@ export type AgentHintResult = {
   signals: string[];
 };
 
+type Environment = Record<string, string | undefined>;
+
 export type DetectAgentOptions = {
-  env?: NodeJS.ProcessEnv;
+  env?: Environment;
   stdoutIsTTY?: boolean;
   stdinIsTTY?: boolean;
   checkFilesystem?: boolean;
@@ -26,9 +28,9 @@ export type DetectAgentOptions = {
 };
 
 type DetectionRule = {
-  agent: KnownAgent | ((env: NodeJS.ProcessEnv) => KnownAgent);
+  agent: KnownAgent | ((env: Environment) => KnownAgent);
   confidence: number;
-  match(env: NodeJS.ProcessEnv): string[];
+  match(env: Environment): string[];
 };
 
 const TRUE_VALUES = new Set(["1", "true", "yes", "on"]);
@@ -36,11 +38,11 @@ const TRUE_VALUES = new Set(["1", "true", "yes", "on"]);
 const DETECTION_RULES: DetectionRule[] = ENVIRONMENT_RULES.map((rule) => ({
   agent:
     rule.agent === "claude-code"
-      ? (env: NodeJS.ProcessEnv) =>
+      ? (env: Environment) =>
           present(env, ["CLAUDE_CODE_IS_COWORK"]).length > 0 ? "cowork" : "claude-code"
       : rule.agent,
   confidence: rule.confidence,
-  match: (env: NodeJS.ProcessEnv) => {
+  match: (env: Environment) => {
     const signals = present(env, [...rule.names]);
 
     if (rule.agent === "claude-code" && signals.length > 0) {
@@ -123,7 +125,7 @@ export function detectAgent(options: DetectAgentOptions = {}): AgentHintResult {
   };
 }
 
-function fromAiAgentEnvVar(env: NodeJS.ProcessEnv): AgentHintResult | null {
+function fromAiAgentEnvVar(env: Environment): AgentHintResult | null {
   const agent = normalizeAgentName(env.AI_AGENT);
 
   if (agent == null) {
@@ -231,7 +233,7 @@ function agentFromProcessName(name: string): KnownAgent | null {
   );
 }
 
-function present(env: NodeJS.ProcessEnv, names: string[]): string[] {
+function present(env: Environment, names: string[]): string[] {
   return names.filter((name) => hasValue(env[name])).map((name) => `env:${name}`);
 }
 

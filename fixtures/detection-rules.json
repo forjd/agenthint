@@ -53,5 +53,18 @@
     { "agent": "aider", "names": ["aider"] },
     { "agent": "opencode", "names": ["opencode"] },
     { "agent": "amp", "names": ["amp"] }
-  ]
+  ],
+  "aliases": {
+    "github-copilot": "copilot",
+    "github-copilot-cli": "copilot",
+    "roo": "roo-code",
+    "kilo-code": "kilocode",
+    "kilo": "kilocode",
+    "vibe": "mistral-vibe"
+  },
+  "prefixes": {
+    "claude-code/": "claude-code",
+    "claude-code_": "claude-code",
+    "github_copilot_": "copilot"
+  }
 }

@@ -7,6 +7,9 @@ const biomeBin = require.resolve("@biomejs/biome/bin/biome");
 
 const rules = JSON.parse(readFileSync("fixtures/detection-rules.json", "utf8"));
 const messages = JSON.parse(readFileSync("fixtures/messages.json", "utf8"));
+for (const agent of [...Object.values(rules.aliases), ...Object.values(rules.prefixes)]) {
+  if (!rules.knownAgents.includes(agent)) throw new Error(`Unknown alias target: ${agent}`);
+}
 const rulesJson = `${JSON.stringify(rules, null, 2)}\n`;
 const messagesJson = `${JSON.stringify(messages, null, 2)}\n`;
 
@@ -21,6 +24,9 @@ writeFileSync(
 export const KNOWN_AGENTS = ${JSON.stringify(rules.knownAgents, null, 2)} as const;
 
 export type GeneratedKnownAgent = (typeof KNOWN_AGENTS)[number];
+
+export const AGENT_ALIASES = ${JSON.stringify(rules.aliases)} as const;
+export const AGENT_PREFIXES = ${JSON.stringify(Object.entries(rules.prefixes))} as const;
 
 export const ENVIRONMENT_RULES = ${JSON.stringify(rules.environmentRules, null, 2)} as const;
 
@@ -68,6 +74,10 @@ const rustString = (value) => {
   return `"${escaped}"`;
 };
 const rustStringArray = (values) => `&[${values.map((value) => rustString(value)).join(", ")}]`;
+const rustPairs = (pairs) =>
+  Object.entries(pairs)
+    .map(([key, value]) => `    (${rustString(key)}, ${rustString(value)}),`)
+    .join("\n");
 const rustEnvRules = rules.environmentRules
   .map((rule) => {
     return `    EnvironmentRule { agent: ${rustString(rule.agent)}, confidence: ${rule.confidence}, names: ${rustStringArray(rule.names)} },`;
@@ -97,6 +107,13 @@ pub(crate) struct ParentProcessRule {
 
 pub(crate) const KNOWN_AGENTS: &[&str] = ${rustStringArray(rules.knownAgents)};
 
+pub(crate) const AGENT_ALIASES: &[(&str, &str)] = &[
+${rustPairs(rules.aliases)}
+];
+pub(crate) const AGENT_PREFIXES: &[(&str, &str)] = &[
+${rustPairs(rules.prefixes)}
+];
+
 pub(crate) const ENVIRONMENT_RULES: &[EnvironmentRule] = &[
 ${rustEnvRules}
 ];
@@ -121,6 +138,8 @@ const messageConstants = [
   ["DOCTOR_HEURISTIC_TEXT", messages.doctor.heuristicText],
   ["DOCTOR_MISSING_TEXT", messages.doctor.missingText],
   ["DOCTOR_MISSING_HINT_TEXT", messages.doctor.missingHintText],
+  ["DOCTOR_FORCED_MESSAGE", messages.doctor.forcedMessage],
+  ["DOCTOR_DISABLED_MESSAGE", messages.doctor.disabledMessage],
   ["DOCTOR_EXPLICIT_MESSAGE", messages.doctor.explicitMessage],
   ["DOCTOR_HEURISTIC_MESSAGE", messages.doctor.heuristicMessage],
   ["DOCTOR_MISSING_MESSAGE", messages.doctor.missingMessage],
@@ -129,9 +148,7 @@ const messageConstants = [
 ]
   .map(([name, value]) => `pub(crate) const ${name}: &str = ${rustString(value)};`)
   .join("\n");
-const rustAgentHints = Object.entries(messages.doctor.agentHints)
-  .map(([agent, hint]) => `    (${rustString(agent)}, ${rustString(hint)}),`)
-  .join("\n");
+const rustAgentHints = rustPairs(messages.doctor.agentHints);
 
 writeFileSync(
   "crates/agenthint/src/generated_messages.rs",

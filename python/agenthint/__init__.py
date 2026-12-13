@@ -20,21 +20,6 @@ PARENT_CONFIDENCE = 0.55
 WHITESPACE = " \t\n\v\f\r"
 # Only ASCII letters are folded so every implementation agrees (see SPEC.md).
 ASCII_LOWERCASE = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
-AGENT_ALIASES = {
-    "github-copilot": "copilot",
-    "github-copilot-cli": "copilot",
-    "roo": "roo-code",
-    "kilo-code": "kilocode",
-    "vibe": "mistral-vibe",
-    "kilo": "kilocode",
-}
-# Agents that set AI_AGENT natively add a version or surface after a separator,
-# for example `claude-code_2-1-316_agent` or `github_copilot_vscode_agent`.
-AGENT_PREFIXES = (
-    ("claude-code/", "claude-code"),
-    ("claude-code_", "claude-code"),
-    ("github_copilot_", "copilot"),
-)
 
 
 @dataclass(frozen=True)
@@ -64,9 +49,6 @@ def detect_agent(
     file_exists: Callable[[str], bool] = os.path.exists,
 ) -> AgentHintResult:
     env = os.environ if env is None else env
-    # POSIX decodes invalid UTF-8 bytes with surrogateescape. Normalize those
-    # to U+FFFD so output stays valid UTF-8 and matches the Node behavior.
-    env = {_normalize_text(name): _normalize_text(value) for name, value in env.items()}
 
     if _is_truthy(env.get("AGENTHINT_DISABLE")):
         return AgentHintResult(False, None, 1, ["env:AGENTHINT_DISABLE"])
@@ -132,7 +114,9 @@ def format_doctor(result: AgentHintResult) -> str:
     ]
 
     setup = _setup_advice(result)
-    if setup["kind"] == "explicit":
+    if setup["kind"] in {"disabled", "forced"}:
+        lines.append(f"setup: {setup['message']}")
+    elif setup["kind"] == "explicit":
         lines.append(doctor["explicitText"])
     elif setup["kind"] == "heuristic":
         lines.append(doctor["heuristicText"])
@@ -330,12 +314,13 @@ def _normalize_agent_name(value: str | None) -> str | None:
 
     # Known names and aliases match case-insensitively. Custom names keep their case.
     lower = normalized.translate(ASCII_LOWERCASE)
-    if lower in AGENT_ALIASES:
-        return AGENT_ALIASES[lower]
-    for prefix, agent in AGENT_PREFIXES:
+    rules = _rules()
+    if lower in rules["aliases"]:
+        return rules["aliases"][lower]
+    for prefix, agent in rules["prefixes"].items():
         if lower.startswith(prefix):
             return agent
-    if lower in _rules()["knownAgents"]:
+    if lower in rules["knownAgents"]:
         return lower
     return normalized
 
@@ -350,6 +335,10 @@ def _normalize_process_name(value: str | None) -> str | None:
 def _setup_advice(result: AgentHintResult) -> dict[str, str]:
     doctor = _messages()["doctor"]
 
+    if "env:AGENTHINT_DISABLE" in result.signals:
+        return {"kind": "disabled", "message": doctor["disabledMessage"]}
+    if "env:AGENTHINT_FORCE" in result.signals:
+        return {"kind": "forced", "message": doctor["forcedMessage"]}
     if "env:AI_AGENT" in result.signals:
         return {"kind": "explicit", "message": doctor["explicitMessage"]}
 

@@ -20,6 +20,9 @@ pub(crate) const DOCTOR_HEURISTIC_TEXT: &str =
 pub(crate) const DOCTOR_MISSING_TEXT: &str = "setup: no agent signal was detected.";
 pub(crate) const DOCTOR_MISSING_HINT_TEXT: &str =
     "hint: agents should set AI_AGENT=<agent-name> before invoking tools.";
+pub(crate) const DOCTOR_FORCED_MESSAGE: &str =
+    "AGENTHINT_FORCE forces an agent result. Unset it to restore detection.";
+pub(crate) const DOCTOR_DISABLED_MESSAGE: &str = "AGENTHINT_DISABLE disables detection. Unset AGENTHINT_DISABLE and AGENTHINT_FORCE for automatic detection.";
 pub(crate) const DOCTOR_EXPLICIT_MESSAGE: &str =
     "AI_AGENT is set; this is the preferred explicit convention.";
 pub(crate) const DOCTOR_HEURISTIC_MESSAGE: &str =

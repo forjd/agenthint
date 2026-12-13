@@ -195,6 +195,16 @@ pub fn format_explanation(result: &AgentHintResult) -> String {
     )
 }
 
+fn doctor_override(result: &AgentHintResult) -> Option<(&'static str, &'static str)> {
+    if result.signals.iter().any(|s| s == "env:AGENTHINT_DISABLE") {
+        Some(("disabled", generated_messages::DOCTOR_DISABLED_MESSAGE))
+    } else if result.signals.iter().any(|s| s == "env:AGENTHINT_FORCE") {
+        Some(("forced", generated_messages::DOCTOR_FORCED_MESSAGE))
+    } else {
+        None
+    }
+}
+
 pub fn format_doctor(result: &AgentHintResult) -> String {
     let status = if result.is_agent {
         generated_messages::DOCTOR_DETECTED
@@ -217,7 +227,9 @@ pub fn format_doctor(result: &AgentHintResult) -> String {
             .join(", ")
     };
 
-    let setup = if result.signals.iter().any(|signal| signal == "env:AI_AGENT") {
+    let setup = if let Some((_, message)) = doctor_override(result) {
+        format!("setup: {message}")
+    } else if result.signals.iter().any(|signal| signal == "env:AI_AGENT") {
         generated_messages::DOCTOR_EXPLICIT_TEXT.to_string()
     } else if result.is_agent {
         format!(
@@ -272,6 +284,13 @@ pub fn format_doctor_json(result: &AgentHintResult) -> String {
 }
 
 fn doctor_setup_json(result: &AgentHintResult) -> String {
+    if let Some((kind, message)) = doctor_override(result) {
+        return format!(
+            "{{\n    \"kind\": \"{kind}\",\n    \"message\": \"{}\"\n  }}",
+            escape_json(message)
+        );
+    }
+
     if result.signals.iter().any(|signal| signal == "env:AI_AGENT") {
         return format!(
             "{{\n    \"kind\": \"explicit\",\n    \"message\": \"{}\"\n  }}",
@@ -507,15 +526,6 @@ fn is_truthy(value: Option<&String>) -> bool {
     value.is_some_and(|value| matches!(value.to_lowercase().as_str(), "1" | "true" | "yes" | "on"))
 }
 
-/// Agents that set `AI_AGENT` natively add a version or surface after a
-/// separator, for example `claude-code_2-1-316_agent` or
-/// `github_copilot_vscode_agent`.
-const AGENT_PREFIXES: &[(&str, &str)] = &[
-    ("claude-code/", "claude-code"),
-    ("claude-code_", "claude-code"),
-    ("github_copilot_", "copilot"),
-];
-
 fn normalize_agent_name(value: Option<&String>) -> Option<String> {
     let normalized = trim_whitespace(value?);
     if normalized.is_empty() {
@@ -526,22 +536,23 @@ fn normalize_agent_name(value: Option<&String>) -> Option<String> {
     // folded so every implementation agrees (see SPEC.md). Custom names keep
     // their original case.
     let lower = normalized.to_ascii_lowercase();
-    if let Some((_, agent)) = AGENT_PREFIXES
+    if let Some((_, agent)) = generated_rules::AGENT_ALIASES
         .iter()
-        .find(|(prefix, _)| lower.starts_with(prefix))
+        .find(|(alias, _)| lower == *alias)
+        .or_else(|| {
+            generated_rules::AGENT_PREFIXES
+                .iter()
+                .find(|(prefix, _)| lower.starts_with(prefix))
+        })
     {
         return Some((*agent).to_string());
     }
 
-    let agent = match lower.as_str() {
-        "github-copilot" | "github-copilot-cli" => "copilot",
-        "roo" => "roo-code",
-        "kilo-code" | "kilo" => "kilocode",
-        "vibe" => "mistral-vibe",
-        _ if generated_rules::KNOWN_AGENTS.contains(&lower.as_str()) => lower.as_str(),
-        _ => normalized,
+    let agent = if generated_rules::KNOWN_AGENTS.contains(&lower.as_str()) {
+        lower.as_str()
+    } else {
+        normalized
     };
-
     Some(agent.to_string())
 }
 

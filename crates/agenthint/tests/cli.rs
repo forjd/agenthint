@@ -44,6 +44,16 @@ fn cli_matches_shared_fixtures() {
 
         let stdout = String::from_utf8(output.stdout).unwrap();
 
+        if fixture["status"] == 2 {
+            assert!(stdout.is_empty(), "{name}");
+        }
+        if let Some(expected_values) = fixture["stderrContains"].as_array() {
+            let stderr = String::from_utf8(output.stderr).unwrap();
+            for expected in expected_values {
+                assert!(stderr.contains(expected.as_str().unwrap()), "{name}");
+            }
+        }
+
         if let Some(expected) = fixture["stdout"].as_str() {
             assert_eq!(stdout, expected, "{name}");
         }

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { spawnSync } from "node:child_process";
+import { formatDoctorJson } from "../dist/doctor.js";
 import { fileURLToPath } from "node:url";
 
 const CLI_PATH = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
@@ -17,6 +18,11 @@ describe("agenthint CLI", () => {
 
       assert.equal(result.status, fixture.status, fixture.name);
 
+      if (fixture.status === 2) assert.equal(result.stdout, "", fixture.name);
+      for (const expected of fixture.stderrContains ?? []) {
+        assert.ok(result.stderr.includes(expected), fixture.name);
+      }
+
       if (fixture.stdout != null) {
         assert.equal(result.stdout, fixture.stdout, fixture.name);
       }
@@ -25,6 +31,23 @@ describe("agenthint CLI", () => {
         assert.ok(result.stdout.includes(expected), `${fixture.name}: ${expected}`);
       }
     }
+  });
+
+  it("flushes large JSON responses to pipes", { skip: process.platform !== "linux" }, () => {
+    // Escaping expands the output beyond the pipe buffer without exceeding Linux's env limit.
+    const agent = "\u0001".repeat(100_000);
+    const result = spawnSync(process.execPath, [CLI_PATH, "--json"], {
+      env: { AI_AGENT: agent },
+      encoding: "utf8",
+    });
+
+    assert.equal(result.status, 0);
+    assert.equal(JSON.parse(result.stdout).agent, agent);
+  });
+
+  it("ignores inherited properties in the doctor hint table", () => {
+    const result = { isAgent: true, agent: "constructor", confidence: 0.55, signals: [] };
+    assert.match(JSON.parse(formatDoctorJson(result)).setup.hint, /AI_AGENT=constructor/);
   });
 
   it("prints the package version", () => {

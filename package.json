@@ -1,6 +1,6 @@
 {
   "name": "agenthint",
-  "version": "0.5.2",
+  "version": "0.6.0",
   "description": "Detect AI agent runtimes and adapt CLI output.",
   "type": "module",
   "homepage": "https://github.com/forjd/agenthint#readme",

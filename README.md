@@ -30,12 +30,14 @@ cargo install agenthint
 python3 -m pip install agenthint
 ```
 
-Use its exit code in scripts:
+In wrapper scripts, use agent defaults for exit code `0` and human defaults for `1`. Pass other exit codes back to the caller:
 
 ```sh
 if agenthint >/dev/null; then
   exec my-tool --json --no-progress --no-pager "$@"
 else
+  code=$?
+  [ "$code" -eq 1 ] || exit "$code"
   exec my-tool "$@"
 fi
 ```

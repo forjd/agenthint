@@ -2,12 +2,16 @@
 
 Use `agenthint` to switch tools into quieter, structured output when an AI agent is likely driving the command.
 
+These standalone wrapper scripts launch `my-tool` only for exit codes `0` (agent) and `1` (no agent). They pass other exit codes back to the caller.
+
 ## Bash
 
 ```sh
 if agenthint >/dev/null; then
   exec my-tool --json --no-progress --no-pager "$@"
 else
+  code=$?
+  [ "$code" -eq 1 ] || exit "$code"
   exec my-tool "$@"
 fi
 ```
@@ -18,6 +22,8 @@ fi
 if agenthint >/dev/null; then
   my-tool --json --no-progress --no-pager "$@"
 else
+  code=$?
+  [ "$code" -eq 1 ] || exit "$code"
   my-tool "$@"
 fi
 ```
@@ -28,6 +34,8 @@ fi
 if agenthint >/dev/null
   my-tool --json --no-progress --no-pager $argv
 else
+  set -l code $status
+  test "$code" -eq 1; or exit "$code"
   my-tool $argv
 end
 ```

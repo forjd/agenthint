@@ -41,10 +41,14 @@ Some known agent names are explicit-only until a stable runtime signal is docume
 
 ## Tool Author Pattern
 
+In a wrapper script, pass detection errors back to the caller.
+
 ```sh
-if agenthint; then
+if agenthint >/dev/null; then
   my-tool --json --no-progress
 else
+  code=$?
+  [ "$code" -eq 1 ] || exit "$code"
   my-tool
 fi
 ```
